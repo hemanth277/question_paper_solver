@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Question Paper Solver | AI-Powered</title>
+    <meta name="description"
+        content="Upload a question paper as PDF, image, or capture via camera and get instant AI-powered answers." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --card: #16161f;
+            --border: #2a2a3a;
+            --accent: #7c6af7;
+            --accent2: #a78bfa;
+            --text: #e8e8f0;
+            --muted: #6b6b80;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 500px;
+            background: radial-gradient(ellipse, rgba(124, 106, 247, 0.12) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        header {
+            width: 100%;
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(17, 17, 24, 0.85);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        header h1 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #fff, var(--accent2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge {
+            margin-left: auto;
+            font-size: 0.7rem;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(124, 106, 247, 0.15);
+            color: var(--accent2);
+            border: 1px solid rgba(124, 106, 247, 0.3);
+        }
+
+        main {
+            width: 100%;
+            max-width: 820px;
+            padding: 56px 20px 80px;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 44px;
+        }
+
+        .hero h2 {
+            font-size: 2.6rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 14px;
+            background: linear-gradient(135deg, #fff 40%, var(--accent2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1rem;
+            color: var(--muted);
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        /* ── Tabs ─────────────────────────────────────────────────── */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 6px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 11px 8px;
+            background: none;
+            border: none;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .tab-btn.active {
+            background: rgba(124, 106, 247, 0.18);
+            color: var(--accent2);
+            border: 1px solid rgba(124, 106, 247, 0.3);
+        }
+
+        /* ── Upload Card ──────────────────────────────────────────── */
+        .upload-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px;
+            margin-bottom: 28px;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Drop zone */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 14px;
+            padding: 44px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: rgba(124, 106, 247, 0.05);
+        }
+
+        .drop-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .drop-icon {
+            font-size: 2.8rem;
+            margin-bottom: 14px;
+            display: block;
+        }
+
+        .drop-zone h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .drop-zone p {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        /* File chip */
+        .file-chip {
+            margin-top: 18px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 16px;
+            background: rgba(124, 106, 247, 0.08);
+            border-radius: 10px;
+            border: 1px solid rgba(124, 106, 247, 0.22);
+        }
+
+        .file-chip.show {
+            display: flex;
+        }
+
+        .file-chip .fname {
+            font-size: 0.88rem;
+            font-weight: 500;
+        }
+
+        .file-chip .fsize {
+            font-size: 0.76rem;
+            color: var(--muted);
+        }
+
+        .remove-btn {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: color 0.2s;
+        }
+
+        .remove-btn:hover {
+            color: var(--error);
+        }
+
+        /* ── Camera ──────────────────────────────────────────────── */
+        .camera-wrapper {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #000;
+            aspect-ratio: 4/3;
+        }
+
+        #cameraFeed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .cam-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.6);
+            flex-direction: column;
+            gap: 12px;
+            transition: opacity 0.3s;
+        }
+
+        .cam-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .cam-overlay p {
+            color: #fff;
+            font-size: 0.9rem;
+            opacity: 0.75;
+        }
+
+        .cam-controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .cam-btn {
+            flex: 1;
+            padding: 13px;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .cam-btn:hover {
+            border-color: var(--accent);
+            background: rgba(124, 106, 247, 0.08);
+            color: var(--accent2);
+        }
+
+        .cam-btn.primary {
+            background: rgba(124, 106, 247, 0.18);
+            border-color: rgba(124, 106, 247, 0.35);
+            color: var(--accent2);
+        }
+
+        #capturedPreview {
+            width: 100%;
+            border-radius: 14px;
+            display: none;
+            border: 1px solid var(--border);
+        }
+
+        #capturedPreview.show {
+            display: block;
+        }
+
+        /* ── Solve Button ────────────────────────────────────────── */
+        .solve-btn {
+            width: 100%;
+            margin-top: 22px;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--accent), #9b5de5);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .solve-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(124, 106, 247, 0.4);
+        }
+
+        .solve-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ── Error ───────────────────────────────────────────────── */
+        .error-box {
+            display: none;
+            padding: 14px 18px;
+            margin-top: 16px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 11px;
+            color: #fca5a5;
+            font-size: 0.88rem;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .error-box.show {
+            display: flex;
+        }
+
+        /* ── Result ──────────────────────────────────────────────── */
+        .result-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            display: none;
+            animation: fadeUp 0.5s ease;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card.show {
+            display: block;
+        }
+
+        .result-header {
+            padding: 18px 26px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(124, 106, 247, 0.05);
+        }
+
+        .result-header h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .copy-btn {
+            padding: 7px 14px;
+            background: rgba(124, 106, 247, 0.12);
+            border: 1px solid rgba(124, 106, 247, 0.28);
+            border-radius: 8px;
+            color: var(--accent2);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: rgba(124, 106, 247, 0.22);
+        }
+
+        .result-body {
+            padding: 26px;
+            max-height: 620px;
+            overflow-y: auto;
+        }
+
+        .result-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .result-body::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 6px;
+        }
+
+        .answer-content {
+            font-size: 0.92rem;
+            line-height: 1.85;
+            color: #cccce0;
+            white-space: pre-wrap;
+        }
+
+        footer {
+            padding: 22px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">📄</div>
+        <h1>Question Paper Solver</h1>
+        <span class="badge">AI Powered</span>
+    </header>
+
+    <main>
+        <div class="hero">
+            <h2>Solve Any Question Paper</h2>
+            <p>Upload a PDF, an image of your paper, or capture it live from your camera — get detailed AI answers
+                instantly.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" role="tablist">
+            <button class="tab-btn active" data-tab="pdf" role="tab">📄 PDF Upload</button>
+            <button class="tab-btn" data-tab="image" role="tab">🖼️ Image Upload</button>
+            <button class="tab-btn" data-tab="camera" role="tab">📷 Camera Capture</button>
+        </div>
+
+        <div class="upload-card">
+
+            <!-- ── PDF Panel ── -->
+            <div class="tab-panel active" id="panel-pdf">
+                <div class="drop-zone" id="pdfDropZone">
+                    <input type="file" id="pdfInput" accept=".pdf" />
+                    <span class="drop-icon">📂</span>
+                    <h3>Drop your PDF here</h3>
+                    <p>or click to browse &nbsp;·&nbsp; Max 15 MB</p>
+                </div>
+                <div class="file-chip" id="pdfChip">
+                    <span style="font-size:1.3rem">📑</span>
+                    <div>
+                        <div class="fname" id="pdfName"></div>
+                        <div class="fsize" id="pdfSize"></div>
+                    </div>
+                    <button class="remove-btn" data-clear="pdf">✕</button>
+                </div>
+            </div>
+
+            <!-- ── Image Panel ── -->
+            <div class="tab-panel" id="panel-image">
+                <div class="drop-zone" id="imgDropZone">
+                    <input type="file" id="imgInput" accept="image/jpeg,image/png,image/webp" />
+                    <span class="drop-icon">🖼️</span>
+                    <h3>Drop an image here</h3>
+                    <p>JPG, PNG, WEBP &nbsp;·&nbsp; Max 15 MB</p>
+                </div>
+                <div class="file-chip" id="imgChip">
+                    <span style="font-size:1.3rem">🖼️</span>
+                    <div>
+                        <div class="fname" id="imgName"></div>
+                        <div class="fsize" id="imgSize"></div>
+                    </div>
+                    <button class="remove-btn" data-clear="image">✕</button>
+                </div>
+                <img id="imgPreview" src="" alt="Preview"
+                    style="display:none;margin-top:16px;width:100%;border-radius:12px;border:1px solid var(--border);max-height:300px;object-fit:contain;" />
+            </div>
+
+            <!-- ── Camera Panel ── -->
+            <div class="tab-panel" id="panel-camera">
+                <div class="camera-wrapper" id="cameraWrapper">
+                    <video id="cameraFeed" autoplay playsinline muted></video>
+                    <div class="cam-overlay" id="camOverlay">
+                        <span style="font-size:3rem">📷</span>
+                        <p>Camera not started</p>
+                    </div>
+                </div>
+
+                <canvas id="captureCanvas" style="display:none;"></canvas>
+                <img id="capturedPreview" alt="Captured frame" />
+
+                <div class="cam-controls">
+                    <button class="cam-btn" id="startCamBtn">▶ Start Camera</button>
+                    <button class="cam-btn primary" id="snapBtn" disabled>📸 Capture</button>
+                    <button class="cam-btn" id="retakeBtn" disabled>🔄 Retake</button>
+                </div>
+            </div>
+
+            <!-- Error -->
+            <div class="error-box" id="errorBox"><span>⚠️</span><span id="errorMsg"></span></div>
+
+            <!-- Solve Button -->
+            <button class="solve-btn" id="solveBtn" disabled>
+                <div class="spinner" id="spinner"></div>
+                <span id="btnText">🚀 Solve Paper</span>
+            </button>
+        </div>
+
+        <!-- Result -->
+        <div class="result-card" id="resultCard">
+            <div class="result-header">
+                <h3>✅ Answers Generated</h3>
+                <button class="copy-btn" id="copyBtn">📋 Copy All</button>
+            </div>
+            <div class="result-body">
+                <pre class="answer-content" id="answerContent"></pre>
+            </div>
+        </div>
+    </main>
+
+    <footer>Built with Express &amp; Gemini Flash · Question Paper Solver</footer>
+
+    <script>
+        /* ── State ─────────────────────────────────────────── */
+        let activeTab = 'pdf';
+        let pdfFile = null;
+        let imageFile = null;
+        let capturedB64 = null;   // base64 data URL from camera
+        let stream = null;
+
+        /* ── Util ──────────────────────────────────────────── */
+        const $ = id => document.getElementById(id);
+        const fmt = b => b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+
+        function showError(msg) { $('errorMsg').textContent = msg; $('errorBox').classList.add('show'); }
+        function hideError() { $('errorBox').classList.remove('show'); }
+
+        function setSolveEnabled() {
+            const ok =
+                (activeTab === 'pdf' && pdfFile) ||
+                (activeTab === 'image' && imageFile) ||
+                (activeTab === 'camera' && capturedB64);
+            $('solveBtn').disabled = !ok;
+        }
+
+        function setLoading(on) {
+            $('solveBtn').disabled = on;
+            $('spinner').style.display = on ? 'block' : 'none';
+            $('btnText').textContent = on ? 'Solving…' : '🚀 Solve Paper';
+        }
+
+        /* ── Tabs ──────────────────────────────────────────── */
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                activeTab = btn.dataset.tab;
+                $('panel-' + activeTab).classList.add('active');
+                hideError();
+                $('resultCard').classList.remove('show');
+                setSolveEnabled();
+            });
+        });
+
+        /* ── PDF ───────────────────────────────────────────── */
+        function setDrop(dropZone, input, onFile) {
+            input.addEventListener('change', e => onFile(e.target.files[0]));
+            dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+            dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); onFile(e.dataTransfer.files[0]); });
+        }
+
+        setDrop($('pdfDropZone'), $('pdfInput'), file => {
+            if (!file || file.type !== 'application/pdf') { showError('Please select a valid PDF file.'); return; }
+            if (file.size > 15 * 1024 * 1024) { showError('File must be under 15 MB.'); return; }
+            hideError(); pdfFile = file;
+            $('pdfName').textContent = file.name; $('pdfSize').textContent = fmt(file.size);
+            $('pdfChip').classList.add('show'); setSolveEnabled();
+        });
+
+        /* ── Image ─────────────────────────────────────────── */
+        setDrop($('imgDropZone'), $('imgInput'), file => {
+            if (!file || !file.type.startsWith('image/')) { showError('Please select a JPG, PNG, or WEBP image.'); return; }
+            if (file.size > 15 * 1024 * 1024) { showError('File must be under 15 MB.'); return; }
+            hideError(); imageFile = file;
+            $('imgName').textContent = file.name; $('imgSize').textContent = fmt(file.size);
+            $('imgChip').classList.add('show');
+            const reader = new FileReader();
+            reader.onload = e => { $('imgPreview').src = e.target.result; $('imgPreview').style.display = 'block'; };
+            reader.readAsDataURL(file);
+            setSolveEnabled();
+        });
+
+        /* ── Clear buttons ─────────────────────────────────── */
+        document.querySelectorAll('.remove-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const t = btn.dataset.clear;
+                if (t === 'pdf') { pdfFile = null; $('pdfChip').classList.remove('show'); $('pdfInput').value = ''; }
+                if (t === 'image') {
+                    imageFile = null; $('imgChip').classList.remove('show'); $('imgInput').value = '';
+                    $('imgPreview').style.display = 'none';
+                }
+                hideError(); setSolveEnabled();
+            });
+        });
+
+        /* ── Camera ────────────────────────────────────────── */
+        $('startCamBtn').addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+                $('cameraFeed').srcObject = stream;
+                $('camOverlay').classList.add('hidden');
+                $('startCamBtn').disabled = true;
+                $('snapBtn').disabled = false;
+            } catch (e) {
+                showError('Camera access denied or not available: ' + e.message);
+            }
+        });
+
+        $('snapBtn').addEventListener('click', () => {
+            const video = $('cameraFeed');
+            const canvas = $('captureCanvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            capturedB64 = canvas.toDataURL('image/jpeg', 0.92);
+
+            $('capturedPreview').src = capturedB64;
+            $('capturedPreview').classList.add('show');
+            $('cameraWrapper').style.display = 'none';
+            $('snapBtn').disabled = true;
+            $('retakeBtn').disabled = false;
+            setSolveEnabled();
+        });
+
+        $('retakeBtn').addEventListener('click', () => {
+            capturedB64 = null;
+            $('capturedPreview').classList.remove('show');
+            $('cameraWrapper').style.display = 'block';
+            $('snapBtn').disabled = false;
+            $('retakeBtn').disabled = true;
+            setSolveEnabled();
+        });
+
+        /* ── Solve ─────────────────────────────────────────── */
+        $('solveBtn').addEventListener('click', async () => {
+            hideError(); setLoading(true); $('resultCard').classList.remove('show');
+
+            try {
+                let res, data;
+
+                if (activeTab === 'pdf') {
+                    const fd = new FormData(); fd.append('file', pdfFile);
+                    res = await fetch('http://127.0.0.1:3000/solve', { method: 'POST', body: fd });
+                    data = await res.json();
+
+                } else if (activeTab === 'image') {
+                    const fd = new FormData(); fd.append('file', imageFile);
+                    res = await fetch('http://127.0.0.1:3000/solve', { method: 'POST', body: fd });
+                    data = await res.json();
+
+                } else {
+                    res = await fetch('http://127.0.0.1:3000/solve-camera', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image: capturedB64 })
+                    });
+                    data = await res.json();
+                }
+
+                if (!res.ok || !data.success) {
+                    showError(data.error || 'Failed to process the paper.');
+                } else {
+                    $('answerContent').textContent = data.answer;
+                    $('resultCard').classList.add('show');
+                    $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            } catch (err) {
+                showError('Network error. Is the server running?');
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        /* ── Copy ──────────────────────────────────────────── */
+        $('copyBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText($('answerContent').textContent).then(() => {
+                $('copyBtn').textContent = '✓ Copied!';
+                setTimeout(() => $('copyBtn').textContent = '📋 Copy All', 2000);
+            });
+        });
+    </script>
+</body>
+
+</html>
